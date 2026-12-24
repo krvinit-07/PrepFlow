@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PrepFlow — Spaced-Repetition & Interview Practice",
+  title: "PrepFlow — SM-2 Spaced-Repetition Studio",
   description:
-    "SM-2 spaced-repetition flashcard study & progress analytics powered by Next.js, TypeScript, and FastAPI.",
+    "Focused interview flashcard studio powered by SM-2 spaced repetition, Next.js, and FastAPI.",
 };
 
 export default function RootLayout({

@@ -30,6 +30,11 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Studio UI controls
+  const [activeTab, setActiveTab] = useState<"study" | "bank" | "add">("study");
+  const [showNewDeck, setShowNewDeck] = useState(false);
+
+  // Forms
   const [deckTitle, setDeckTitle] = useState("");
   const [deckTopic, setDeckTopic] = useState("Python");
   const [question, setQuestion] = useState("");
@@ -135,6 +140,7 @@ export default function HomePage() {
     await runAction(async () => {
       const created = await api.createDeck(jwt, { title: deckTitle, topic: deckTopic });
       setDeckTitle("");
+      setShowNewDeck(false);
       await refreshOverview(jwt);
       setSelectedDeckId(created.id);
     });
@@ -147,6 +153,7 @@ export default function HomePage() {
       await api.createCard(jwt, selectedDeckId, { question, answer, difficulty });
       setQuestion("");
       setAnswer("");
+      setActiveTab("study");
       await Promise.all([refreshOverview(jwt), refreshDeck(jwt, selectedDeckId)]);
     });
   }
@@ -159,292 +166,432 @@ export default function HomePage() {
     });
   }
 
-  return (
-    <>
-      <header className="topbar">
-        <div className="brand">
-          Prep<span>Flow</span>
-        </div>
-        {user && (
-          <div className="row">
-            <span className="muted">{user.full_name}</span>
-            <button type="button" className="btn btn-secondary" onClick={handleLogout}>
-              Sign out
-            </button>
+  if (!user) {
+    return (
+      <div className="pf-auth-stage">
+        <section className="pf-auth-card">
+          <div className="pf-flex" style={{ marginBottom: 12 }}>
+            <span className="pf-pill">SM-2 Spaced Repetition</span>
+            <span className="pf-pill mint">Streak Analytics</span>
           </div>
-        )}
-      </header>
-
-      <main className="container">
-        {error && <div className="error-banner">{error}</div>}
-
-        {!user ? (
-          <section className="auth-card">
-            <h2>{authMode === "login" ? "Sign In" : "Create Account"}</h2>
-            <p className="muted">
-              Build interview decks and study with SM-2 spaced repetition.
-            </p>
-            <form onSubmit={handleAuth}>
-              {authMode === "register" && (
-                <div className="field">
-                  <label htmlFor="full-name">Full name</label>
-                  <input
-                    id="full-name"
-                    required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                  />
-                </div>
-              )}
-              <div className="field">
-                <label htmlFor="email">Email</label>
+          <h1 style={{ margin: "0 0 6px", fontSize: "1.65rem" }}>
+            {authMode === "login" ? "PrepFlow Study Studio" : "Create PrepFlow Studio"}
+          </h1>
+          <p className="pf-muted" style={{ marginTop: 0, marginBottom: 22 }}>
+            Master technical interview concepts on an adaptive memory schedule.
+          </p>
+          {error && <div className="pf-error">{error}</div>}
+          <form onSubmit={handleAuth}>
+            {authMode === "register" && (
+              <div className="pf-field">
+                <label htmlFor="full-name">Full name</label>
                 <input
-                  id="email"
-                  type="email"
+                  id="full-name"
+                  className="pf-input"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Vinit Kumar"
                 />
-              </div>
-              <div className="field">
-                <label htmlFor="password">Password</label>
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-              <div className="row">
-                <button type="submit" className="btn" disabled={authLoading}>
-                  {authLoading ? "Please wait..." : authMode === "login" ? "Sign In" : "Register"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setAuthMode((m) => (m === "login" ? "register" : "login"))}
-                >
-                  {authMode === "login" ? "Create account" : "Back to sign in"}
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : (
-          <>
-            {analytics && (
-              <div className="stats-row">
-                <div className="stat-box">
-                  <div className="muted">Due Now</div>
-                  <div className="num">{analytics.due_now}</div>
-                </div>
-                <div className="stat-box">
-                  <div className="muted">Total Cards</div>
-                  <div className="num">{analytics.total_cards}</div>
-                </div>
-                <div className="stat-box">
-                  <div className="muted">Accuracy</div>
-                  <div className="num">{analytics.accuracy_percent}%</div>
-                </div>
-                <div className="stat-box">
-                  <div className="muted">Streak</div>
-                  <div className="num">{analytics.streak_days}d</div>
-                </div>
               </div>
             )}
+            <div className="pf-field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                className="pf-input"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="vinit@prep.in"
+              />
+            </div>
+            <div className="pf-field">
+              <label htmlFor="password">Password</label>
+              <input
+                id="password"
+                className="pf-input"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <div className="pf-flex" style={{ marginTop: 8 }}>
+              <button type="submit" className="pf-btn" disabled={authLoading}>
+                {authLoading ? "Please wait..." : authMode === "login" ? "Enter Studio" : "Register"}
+              </button>
+              <button
+                type="button"
+                className="pf-btn pf-btn-ghost"
+                onClick={() => setAuthMode((m) => (m === "login" ? "register" : "login"))}
+              >
+                {authMode === "login" ? "Create account" : "Back to sign in"}
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    );
+  }
 
-            <div className="grid-layout">
-              <aside>
-                <div className="card">
-                  <h2>Decks</h2>
-                  {decks.length === 0 ? (
-                    <p className="muted">Create a deck to begin.</p>
-                  ) : (
-                    decks.map((d) => (
-                      <button
-                        key={d.id}
-                        type="button"
-                        className={`deck-item ${d.id === selectedDeckId ? "active" : ""}`}
-                        onClick={() => setSelectedDeckId(d.id)}
-                      >
-                        <div>
-                          <strong>{d.title}</strong>
-                        </div>
-                        <div className="muted">
-                          {d.topic} · {d.due_count} due / {d.card_count} cards
-                        </div>
-                      </button>
-                    ))
-                  )}
-                </div>
+  return (
+    <>
+      <header className="pf-header">
+        <div className="pf-brand">
+          <div className="pf-brand-dot">⚡</div>
+          <span>PrepFlow</span>
+        </div>
 
-                <div className="card">
-                  <h3>New Deck</h3>
-                  <form onSubmit={handleCreateDeck}>
-                    <div className="field">
-                      <label htmlFor="d-title">Title</label>
-                      <input
-                        id="d-title"
-                        required
-                        value={deckTitle}
-                        onChange={(e) => setDeckTitle(e.target.value)}
-                        placeholder="Python & FastAPI"
-                      />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="d-topic">Topic</label>
-                      <input
-                        id="d-topic"
-                        required
-                        value={deckTopic}
-                        onChange={(e) => setDeckTopic(e.target.value)}
-                      />
-                    </div>
-                    <button type="submit" className="btn" disabled={busy}>
-                      Create Deck
-                    </button>
-                  </form>
-                </div>
-              </aside>
+        {analytics && (
+          <div className="pf-telemetry">
+            <span className="pf-stat-pill">
+              Due Now <strong>{analytics.due_now}</strong>
+            </span>
+            <span className="pf-stat-pill">
+              Total Cards <strong>{analytics.total_cards}</strong>
+            </span>
+            <span className="pf-stat-pill">
+              Accuracy <strong>{analytics.accuracy_percent}%</strong>
+            </span>
+            <span className="pf-stat-pill">
+              Streak <strong>{analytics.streak_days}d</strong>
+            </span>
+          </div>
+        )}
 
-              <section>
-                {!activeDeck ? (
-                  <div className="card">
-                    <p className="muted">Select or create a deck to study and add cards.</p>
+        <div className="pf-flex">
+          <span style={{ fontSize: "0.9rem", color: "var(--text-soft)" }}>{user.full_name}</span>
+          <button type="button" className="pf-btn pf-btn-ghost pf-btn-sm" onClick={handleLogout}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <main className="pf-workspace">
+        <aside className="pf-sidebar">
+          <div className="pf-flex" style={{ justifyContent: "space-between", marginBottom: 14 }}>
+            <h2 style={{ margin: 0, fontSize: "1.02rem" }}>Deck Library</h2>
+            <button
+              type="button"
+              className="pf-btn pf-btn-ghost pf-btn-sm"
+              onClick={() => setShowNewDeck((v) => !v)}
+            >
+              {showNewDeck ? "Close" : "+ Deck"}
+            </button>
+          </div>
+
+          {showNewDeck && (
+            <form
+              onSubmit={handleCreateDeck}
+              style={{
+                marginBottom: 14,
+                padding: 12,
+                borderRadius: 12,
+                background: "var(--surface-raised)",
+                border: "1px solid var(--border)",
+              }}
+            >
+              <div className="pf-field">
+                <label htmlFor="d-title">Title</label>
+                <input
+                  id="d-title"
+                  className="pf-input"
+                  required
+                  value={deckTitle}
+                  onChange={(e) => setDeckTitle(e.target.value)}
+                  placeholder="Python & FastAPI"
+                />
+              </div>
+              <div className="pf-field">
+                <label htmlFor="d-topic">Topic</label>
+                <input
+                  id="d-topic"
+                  className="pf-input"
+                  required
+                  value={deckTopic}
+                  onChange={(e) => setDeckTopic(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="pf-btn pf-btn-sm" style={{ width: "100%" }} disabled={busy}>
+                Create Deck
+              </button>
+            </form>
+          )}
+
+          {decks.length === 0 ? (
+            <p className="pf-muted">Create your first deck to start studying.</p>
+          ) : (
+            decks.map((d) => {
+              const reviewedPct =
+                d.card_count > 0
+                  ? Math.max(8, Math.round(((d.card_count - d.due_count) / d.card_count) * 100))
+                  : 0;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`pf-deck-btn ${d.id === selectedDeckId ? "active" : ""}`}
+                  onClick={() => setSelectedDeckId(d.id)}
+                >
+                  <div style={{ fontWeight: 700, fontSize: "0.95rem" }}>{d.title}</div>
+                  <div className="pf-flex" style={{ justifyContent: "space-between", marginTop: 4 }}>
+                    <span className="pf-muted" style={{ fontSize: "0.78rem" }}>
+                      {d.topic}
+                    </span>
+                    <span className="mono" style={{ fontSize: "0.75rem", color: "#ddd6fe" }}>
+                      {d.due_count} due / {d.card_count}
+                    </span>
                   </div>
-                ) : (
-                  <>
-                    <div className="card">
-                      <h2>Study Queue — {activeDeck.title}</h2>
-                      {!currentDueCard ? (
-                        <p className="muted">All cards in this deck are reviewed for now!</p>
+                  <div className="pf-deck-bar">
+                    <div className="pf-deck-bar-fill" style={{ width: `${reviewedPct}%` }} />
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </aside>
+
+        <section>
+          {error && <div className="pf-error">{error}</div>}
+
+          {!activeDeck ? (
+            <div className="pf-card">
+              <p className="pf-muted" style={{ margin: 0 }}>
+                Select or create a deck from the sidebar to enter study mode.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="pf-stage-tabs">
+                <div>
+                  <div className="pf-muted" style={{ fontSize: "0.76rem", textTransform: "uppercase" }}>
+                    ACTIVE DECK · {activeDeck.topic}
+                  </div>
+                  <h1 style={{ margin: "2px 0 0", fontSize: "1.4rem" }}>{activeDeck.title}</h1>
+                </div>
+
+                <div className="pf-tab-group">
+                  <button
+                    type="button"
+                    className={`pf-tab ${activeTab === "study" ? "active" : ""}`}
+                    onClick={() => setActiveTab("study")}
+                  >
+                    Study Queue ({dueCards.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`pf-tab ${activeTab === "bank" ? "active" : ""}`}
+                    onClick={() => setActiveTab("bank")}
+                  >
+                    Card Bank ({cards.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`pf-tab ${activeTab === "add" ? "active" : ""}`}
+                    onClick={() => setActiveTab("add")}
+                  >
+                    + Add Card
+                  </button>
+                </div>
+              </div>
+
+              {activeTab === "study" && (
+                <>
+                  {!currentDueCard ? (
+                    <div className="pf-flashcard" style={{ textAlign: "center" }}>
+                      <span className="pf-pill mint">ALL CAUGHT UP</span>
+                      <h2 style={{ margin: "14px 0 8px" }}>
+                        Every card in {activeDeck.title} is scheduled!
+                      </h2>
+                      <p className="pf-muted" style={{ marginBottom: 18 }}>
+                        Add a new interview prompt or switch decks in the library.
+                      </p>
+                      <button
+                        type="button"
+                        className="pf-btn"
+                        onClick={() => setActiveTab("add")}
+                      >
+                        + Add Flashcard
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pf-flashcard">
+                      <div className="pf-flex" style={{ justifyContent: "space-between" }}>
+                        <div className="pf-flex" style={{ gap: 8 }}>
+                          <span className="pf-pill amber">{currentDueCard.difficulty.toUpperCase()}</span>
+                          <span className="pf-pill mono">
+                            Interval {currentDueCard.interval_days}d · EF{" "}
+                            {currentDueCard.ease_factor.toFixed(2)}
+                          </span>
+                        </div>
+                        <span className="mono pf-muted" style={{ fontSize: "0.8rem" }}>
+                          {dueCards.length} remaining in queue
+                        </span>
+                      </div>
+
+                      <div className="pf-question">{currentDueCard.question}</div>
+
+                      {!showAnswer ? (
+                        <button
+                          type="button"
+                          className="pf-btn"
+                          onClick={() => setShowAnswer(true)}
+                        >
+                          Show Answer
+                        </button>
                       ) : (
-                        <div className="flashcard-box">
-                          <div className="muted" style={{ marginBottom: 8 }}>
-                            {dueCards.length} due · {currentDueCard.difficulty.toUpperCase()} ·
-                            Interval {currentDueCard.interval_days}d
-                          </div>
-                          <h3 style={{ fontSize: "1.15rem", marginBottom: 12 }}>
-                            {currentDueCard.question}
-                          </h3>
-                          {!showAnswer ? (
+                        <>
+                          <div className="pf-answer-box">{currentDueCard.answer}</div>
+                          <div className="pf-rate-dock">
                             <button
                               type="button"
-                              className="btn"
-                              onClick={() => setShowAnswer(true)}
+                              className="pf-rate-btn again"
+                              disabled={busy}
+                              onClick={() => handleRateCard(1)}
                             >
-                              Show Answer
+                              <span>Again (1)</span>
+                              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>
+                                Reset 1d
+                              </span>
                             </button>
-                          ) : (
-                            <>
-                              <p style={{ margin: "12px 0 18px" }}>{currentDueCard.answer}</p>
-                              <div className="row">
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary"
-                                  disabled={busy}
-                                  onClick={() => handleRateCard(1)}
-                                >
-                                  Again (1)
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary"
-                                  disabled={busy}
-                                  onClick={() => handleRateCard(3)}
-                                >
-                                  Hard (3)
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn"
-                                  disabled={busy}
-                                  onClick={() => handleRateCard(4)}
-                                >
-                                  Good (4)
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn"
-                                  disabled={busy}
-                                  onClick={() => handleRateCard(5)}
-                                >
-                                  Easy (5)
-                                </button>
-                              </div>
-                            </>
-                          )}
-                        </div>
+                            <button
+                              type="button"
+                              className="pf-rate-btn hard"
+                              disabled={busy}
+                              onClick={() => handleRateCard(3)}
+                            >
+                              <span>Hard (3)</span>
+                              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>
+                                Shorten
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="pf-rate-btn good"
+                              disabled={busy}
+                              onClick={() => handleRateCard(4)}
+                            >
+                              <span>Good (4)</span>
+                              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.9 }}>
+                                SM-2 Next
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="pf-rate-btn easy"
+                              disabled={busy}
+                              onClick={() => handleRateCard(5)}
+                            >
+                              <span>Easy (5)</span>
+                              <span className="mono" style={{ fontSize: "0.72rem", opacity: 0.85 }}>
+                                Boost EF
+                              </span>
+                            </button>
+                          </div>
+                        </>
                       )}
                     </div>
+                  )}
 
-                    <div className="card">
-                      <h3>Add Flashcard</h3>
-                      <form onSubmit={handleCreateCard}>
-                        <div className="field">
-                          <label htmlFor="c-q">Question</label>
-                          <textarea
-                            id="c-q"
-                            rows={2}
-                            required
-                            value={question}
-                            onChange={(e) => setQuestion(e.target.value)}
-                          />
-                        </div>
-                        <div className="field">
-                          <label htmlFor="c-a">Answer</label>
-                          <textarea
-                            id="c-a"
-                            rows={3}
-                            required
-                            value={answer}
-                            onChange={(e) => setAnswer(e.target.value)}
-                          />
-                        </div>
-                        <div className="row" style={{ justifyContent: "space-between" }}>
-                          <select
-                            value={difficulty}
-                            onChange={(e) => setDifficulty(e.target.value as CardDifficulty)}
-                            style={{
-                              background: "var(--bg)",
-                              color: "var(--text)",
-                              border: "1px solid var(--border)",
-                              borderRadius: 6,
-                              padding: "8px 10px",
-                            }}
-                          >
-                            <option value="easy">Easy</option>
-                            <option value="medium">Medium</option>
-                            <option value="hard">Hard</option>
-                          </select>
-                          <button type="submit" className="btn" disabled={busy}>
-                            Add Card
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-
-                    <div className="card">
-                      <h3>All Cards ({cards.length})</h3>
+                  {cards.length > 0 && (
+                    <div className="pf-card">
+                      <div className="pf-flex" style={{ justifyContent: "space-between", marginBottom: 10 }}>
+                        <h3 style={{ margin: 0, fontSize: "0.98rem" }}>
+                          Deck Schedule Snapshot ({cards.length})
+                        </h3>
+                        <button
+                          type="button"
+                          className="pf-btn pf-btn-ghost pf-btn-sm"
+                          onClick={() => setActiveTab("add")}
+                        >
+                          + New Card
+                        </button>
+                      </div>
                       {cards.map((c) => (
-                        <div key={c.id} className="list-row">
-                          <div>
-                            <strong>{c.question}</strong>
-                            <div className="muted">
-                              Reps: {c.repetitions} · Interval: {c.interval_days}d · EF:{" "}
-                              {c.ease_factor.toFixed(2)}
-                            </div>
-                          </div>
+                        <div key={c.id} className="pf-card-row">
+                          <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>{c.question}</div>
+                          <span className="pf-pill mono">
+                            Reps {c.repetitions} · {c.interval_days}d · EF {c.ease_factor.toFixed(2)}
+                          </span>
                         </div>
                       ))}
                     </div>
-                  </>
-                )}
-              </section>
-            </div>
-          </>
-        )}
+                  )}
+                </>
+              )}
+
+              {activeTab === "bank" && (
+                <div className="pf-card">
+                  <h3 style={{ marginTop: 0 }}>All Cards in {activeDeck.title}</h3>
+                  {cards.length === 0 ? (
+                    <p className="pf-muted">No flashcards in this deck yet.</p>
+                  ) : (
+                    cards.map((c) => (
+                      <div key={c.id} className="pf-card-row" style={{ alignItems: "flex-start" }}>
+                        <div>
+                          <div style={{ fontWeight: 700 }}>{c.question}</div>
+                          <div className="pf-muted" style={{ marginTop: 4 }}>
+                            {c.answer}
+                          </div>
+                        </div>
+                        <span className="pf-pill mono" style={{ flexShrink: 0 }}>
+                          {c.interval_days}d · EF {c.ease_factor.toFixed(2)}
+                        </span>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {activeTab === "add" && (
+                <div className="pf-card">
+                  <h3 style={{ marginTop: 0 }}>Compose New Flashcard</h3>
+                  <form onSubmit={handleCreateCard}>
+                    <div className="pf-field">
+                      <label htmlFor="c-q">Interview Prompt / Question</label>
+                      <textarea
+                        id="c-q"
+                        className="pf-input"
+                        rows={3}
+                        required
+                        value={question}
+                        onChange={(e) => setQuestion(e.target.value)}
+                      />
+                    </div>
+                    <div className="pf-field">
+                      <label htmlFor="c-a">Ideal Answer &amp; Key Points</label>
+                      <textarea
+                        id="c-a"
+                        className="pf-input"
+                        rows={4}
+                        required
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                      />
+                    </div>
+                    <div className="pf-flex" style={{ justifyContent: "space-between" }}>
+                      <select
+                        className="pf-input"
+                        value={difficulty}
+                        onChange={(e) => setDifficulty(e.target.value as CardDifficulty)}
+                      >
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                      </select>
+                      <button type="submit" className="pf-btn" disabled={busy}>
+                        Save Flashcard
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </main>
     </>
   );
